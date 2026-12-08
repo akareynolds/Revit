@@ -116,8 +116,9 @@ namespace BeamSupportCheck
             {
                 MainInstruction = "Which beams should be checked?",
                 MainContent = "Beams outside the chosen scope are still used as potential supports.",
-                CommonButtons = TaskDialogCommonButtons.Cancel,
-                DefaultButton = TaskDialogResult.CommandLink1
+                // No DefaultButton: Revit throws "Corresponding button not found" if it names a
+                // command link that hasn't been added yet. The first link gets focus anyway.
+                CommonButtons = TaskDialogCommonButtons.Cancel
             };
 
             // Command links are numbered in the order they are added, so track which is which
