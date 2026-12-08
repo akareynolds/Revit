@@ -21,16 +21,22 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Test Beam/Brace Force parser
+        run: dotnet run --project ForceFormatTests/ForceFormatTests.csproj -c Release
+
       - name: Build Stud Counter
         run: dotnet build StudCounter/StudCounter.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
 
       - name: Build Camber Size
         run: dotnet build CamberSize/CamberSize.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
 
+      - name: Build Beam/Brace Force
+        run: dotnet build BeamBraceForce/BeamBraceForce.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
+
       - name: Package
         shell: pwsh
         run: |
-          foreach ($name in @("StudCounter", "CamberSize")) {
+          foreach ($name in @("StudCounter", "CamberSize", "BeamBraceForce")) {
             New-Item -ItemType Directory -Force "out/$name" | Out-Null
             Copy-Item "$name/bin/Release/$name.dll" "out/$name/"
             Copy-Item "$name/$name.addin" out/
@@ -50,7 +56,7 @@ jobs:
           git worktree add --orphan -b dist-tmp ../dist
           Copy-Item -Recurse "$src/*" ../dist/
           Set-Location ../dist
-          Set-Content README.md "Compiled Stud Counter and Camber Size add-ins for Revit ${{ matrix.revit }}. Built from commit ${{ github.sha }}."
+          Set-Content README.md "Compiled Stud Counter, Camber Size and Beam/Brace Force add-ins for Revit ${{ matrix.revit }}. Built from commit ${{ github.sha }}."
           git add -A
           git commit -m "Build ${{ github.sha }} (Revit ${{ matrix.revit }})"
           git push -f origin dist-tmp:dist

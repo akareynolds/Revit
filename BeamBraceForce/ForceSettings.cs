@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace BeamBraceForce
+{
+    public enum MemberScope { EntireModel, ActiveView, Selection }
+    public enum ForceMethod { SameForAll, BySize }
+
+    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\BeamBraceForce\settings.txt.</summary>
+    public class ForceSettings
+    {
+        public string FamilyFilter = "";               // blank = all structural framing families
+        public bool IncludeBeams = true;
+        public bool IncludeBraces = true;
+        public MemberScope Scope = MemberScope.Selection;
+        public ForceMethod Method = ForceMethod.SameForAll;
+        public string SingleEntry = "";
+        public string ParameterName = "Beam/Brace Force";
+        public bool Overwrite = true;
+
+        // Type name (e.g. "W18X35") -> formatted force text (e.g. "R = 25K"); "" = clear.
+        public Dictionary<string, string> SizeForces =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private static string FilePath =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                         "SmithGroup", "BeamBraceForce", "settings.txt");
+
+        public static ForceSettings Load()
+        {
+            var s = new ForceSettings();
+            try
+            {
+                if (!File.Exists(FilePath)) return s;
+                foreach (string raw in File.ReadAllLines(FilePath))
+                {
+                    // Keys never contain '=', but force text does, so split on the FIRST '='.
+                    int eq = raw.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string key = raw.Substring(0, eq).Trim();
+                    string val = raw.Substring(eq + 1).Trim();
+
+                    if (key.StartsWith("Size:", StringComparison.Ordinal))
+                    {
+                        s.SizeForces[key.Substring(5)] = val;
+                        continue;
+                    }
+
+                    switch (key)
+                    {
+                        case "FamilyFilter": s.FamilyFilter = val; break;
+                        case "IncludeBeams": s.IncludeBeams = val == "True"; break;
+                        case "IncludeBraces": s.IncludeBraces = val == "True"; break;
+                        case "Scope": Enum.TryParse(val, out s.Scope); break;
+                        case "Method": Enum.TryParse(val, out s.Method); break;
+                        case "SingleEntry": s.SingleEntry = val; break;
+                        case "ParameterName": if (val.Length > 0) s.ParameterName = val; break;
+                        case "Overwrite": s.Overwrite = val == "True"; break;
+                    }
+                }
+            }
+            catch
+            {
+                // A bad settings file should never stop the tool; fall back to defaults.
+            }
+            return s;
+        }
+
+        public void Save()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                var lines = new List<string>
+                {
+                    "FamilyFilter=" + FamilyFilter,
+                    "IncludeBeams=" + IncludeBeams,
+                    "IncludeBraces=" + IncludeBraces,
+                    "Scope=" + Scope,
+                    "Method=" + Method,
+                    "SingleEntry=" + SingleEntry,
+                    "ParameterName=" + ParameterName,
+                    "Overwrite=" + Overwrite
+                };
+                foreach (var kv in SizeForces)
+                    lines.Add("Size:" + kv.Key + "=" + kv.Value);
+                File.WriteAllLines(FilePath, lines);
+            }
+            catch
+            {
+                // Saving preferences is best-effort.
+            }
+        }
+    }
+}
