@@ -26,6 +26,9 @@ namespace BeamSupportCheck
         private readonly ViewColorizer _colorizer;
         private readonly string _docTitle;
         private Button _resetColors;
+        private CheckBox _colorTooDeep;
+        private CheckBox _colorTooShallow;
+        private CheckBox _colorCope;
 
         public ResultsAction Action { get; private set; } = ResultsAction.Close;
         public CheckResult SelectedRow { get; private set; }
@@ -113,18 +116,24 @@ namespace BeamSupportCheck
             export.Click += (s, e) => OnExport();
             tools.Children.Add(export);
 
-            if (colorizer != null)
-            {
-                tools.Children.Add(new TextBlock
-                {
-                    Text = "Colors apply to \"" + colorizer.ViewName + "\".  Red = too deep.  Orange = support too shallow.  Blue = cope.",
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = Brushes.DimGray
-                });
-            }
             footer.Children.Add(tools);
 
-            // Row 2: selection and close
+            // Row 2: which colors to apply. Unticking a box while colors are on removes that color.
+            var colorChoices = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            colorChoices.Children.Add(new TextBlock
+            {
+                Text = colorizer != null ? "Colors in \"" + colorizer.ViewName + "\":" : "Colors:",
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = Brushes.DimGray,
+                Margin = new Thickness(0, 0, 10, 0)
+            });
+            _colorTooDeep = ColorChoice("Red: supported beam too deep", Color.FromRgb(220, 20, 20), fail > 0, colorChoices);
+            _colorTooShallow = ColorChoice("Orange: support too shallow", Color.FromRgb(255, 140, 0), fail > 0, colorChoices);
+            _colorCope = ColorChoice("Blue: cope", Color.FromRgb(0, 112, 192), cope > 0, colorChoices);
+            if (colorizer != null)
+                footer.Children.Add(colorChoices);
+
+            // Row 3: selection and close
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             var selRow = new Button { Content = "Select and zoom to row", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 8, 0) };
             selRow.Click += (s, e) => ChooseRow();
@@ -189,11 +198,43 @@ namespace BeamSupportCheck
             Close();
         }
 
+        private CheckBox ColorChoice(string label, Color swatch, bool hasResults, Panel parent)
+        {
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            content.Children.Add(new Border
+            {
+                Width = 10, Height = 10, Margin = new Thickness(0, 0, 4, 0),
+                Background = new SolidColorBrush(swatch),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            content.Children.Add(new TextBlock { Text = label });
+            var box = new CheckBox
+            {
+                Content = content,
+                IsChecked = true,
+                IsEnabled = hasResults,
+                Margin = new Thickness(0, 0, 14, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            box.Checked += (s, e) => OnColorChoiceChanged();
+            box.Unchecked += (s, e) => OnColorChoiceChanged();
+            parent.Children.Add(box);
+            return box;
+        }
+
+        private void OnColorChoiceChanged()
+        {
+            // Only update the view live once colors have been applied; otherwise the boxes
+            // just set what the "Color flagged beams" button will do.
+            if (_colorizer != null && _colorizer.HasOverrides)
+                OnColor();
+        }
+
         private void OnColor()
         {
             try
             {
-                int n = _colorizer.Apply(_all);
+                int n = _colorizer.Apply(_all, _colorTooDeep.IsChecked == true, _colorTooShallow.IsChecked == true, _colorCope.IsChecked == true);
                 _resetColors.IsEnabled = _colorizer.HasOverrides;
                 _status.Text = string.Format("Colored {0} beam(s) in \"{1}\".", n, _colorizer.ViewName);
             }

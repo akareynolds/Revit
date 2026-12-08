@@ -28,29 +28,47 @@ namespace BeamSupportCheck
         public string ViewName => _view.Name;
         public bool HasOverrides => _originals.Count > 0;
 
-        /// <summary>Colors the flagged beams (failures and cope flags). Returns the number of beams colored.</summary>
-        public int Apply(IEnumerable<CheckResult> results)
+        /// <summary>
+        /// Colors the flagged beams in the categories that are switched on. Beams this colorizer
+        /// colored earlier that are no longer in a switched-on category go back to their original
+        /// overrides. Returns the number of beams colored.
+        /// </summary>
+        public int Apply(IEnumerable<CheckResult> results, bool tooDeep = true, bool tooShallow = true, bool cope = true)
         {
             List<CheckResult> all = results.ToList();
             List<CheckResult> failures = all.Where(r => r.Status == CheckStatus.Fail).ToList();
 
-            var supportedIds = new HashSet<ElementId>(failures.Select(f => f.SupportedId));
-            var supportingIds = new HashSet<ElementId>(failures.Select(f => f.SupportingId));
-            var copeIds = new HashSet<ElementId>(all.Where(r => r.Status == CheckStatus.Cope).Select(r => r.SupportedId));
+            var supportedIds = tooDeep
+                ? new HashSet<ElementId>(failures.Select(f => f.SupportedId))
+                : new HashSet<ElementId>();
+            var supportingIds = tooShallow
+                ? new HashSet<ElementId>(failures.Select(f => f.SupportingId))
+                : new HashSet<ElementId>();
+            var copeIds = cope
+                ? new HashSet<ElementId>(all.Where(r => r.Status == CheckStatus.Cope).Select(r => r.SupportedId))
+                : new HashSet<ElementId>();
 
             // Priority when a beam has several roles: red, then orange, then blue
             supportingIds.ExceptWith(supportedIds);
             copeIds.ExceptWith(supportedIds);
             copeIds.ExceptWith(supportingIds);
 
+            var keep = new HashSet<ElementId>(supportedIds);
+            keep.UnionWith(supportingIds);
+            keep.UnionWith(copeIds);
+            List<ElementId> toRestore = _originals.Keys.Where(id => !keep.Contains(id)).ToList();
+
             ElementId solidFill = FindSolidFill();
 
             int count = 0;
-            using (var t = new Transaction(_doc, "Color failing beams"))
+            using (var t = new Transaction(_doc, "Color flagged beams"))
             {
                 t.Start();
                 try
                 {
+                    foreach (ElementId id in toRestore)
+                        if (_doc.GetElement(id) != null)
+                            _view.SetElementOverrides(id, _originals[id]);
                     foreach (ElementId id in supportedIds)
                         if (Override(id, SupportedColor, solidFill)) count++;
                     foreach (ElementId id in supportingIds)
@@ -65,6 +83,8 @@ namespace BeamSupportCheck
                     throw;
                 }
             }
+            foreach (ElementId id in toRestore)
+                _originals.Remove(id);
             return count;
         }
 
