@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Reflection;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
@@ -10,7 +11,7 @@ namespace StudCounter
     {
         public Result OnStartup(UIControlledApplication application)
         {
-            RibbonPanel panel = application.CreateRibbonPanel("Structural Tools");
+            RibbonPanel panel = GetOrCreatePanel(application);
             var button = new PushButtonData(
                 "StudCounter",
                 "Number of\nStuds",
@@ -21,6 +22,32 @@ namespace StudCounter
             };
             panel.AddItem(button);
             return Result.Succeeded;
+        }
+
+        private const string PanelName = "Structural Tools";
+
+        // Shares the "Structural Tools" panel with other SmithGroup structural add-ins (e.g. Camber Size).
+        private static RibbonPanel GetOrCreatePanel(UIControlledApplication application)
+        {
+            try
+            {
+                RibbonPanel existing = application.GetRibbonPanels(Tab.AddIns)
+                    .FirstOrDefault(p => p.Name == PanelName);
+                if (existing != null) return existing;
+            }
+            catch
+            {
+                // Fall through and create a panel.
+            }
+
+            try
+            {
+                return application.CreateRibbonPanel(PanelName);
+            }
+            catch
+            {
+                return application.CreateRibbonPanel("Studs");
+            }
         }
 
         public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Camber Size</Name>
+    <Assembly>CamberSize\CamberSize.dll</Assembly>
+    <AddInId>C4A71E2D-93B8-4F06-A2C5-5E1D7B3F9A68</AddInId>
+    <FullClassName>CamberSize.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>

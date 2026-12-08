@@ -1,4 +1,4 @@
-name: Build Stud Counter
+name: Build structural add-ins
 
 on:
   push:
@@ -21,19 +21,24 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
-      - name: Build
-        run: dotnet build StudCounter.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
+      - name: Build Stud Counter
+        run: dotnet build StudCounter/StudCounter.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
+
+      - name: Build Camber Size
+        run: dotnet build CamberSize/CamberSize.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
 
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force out/StudCounter | Out-Null
-          Copy-Item bin/Release/StudCounter.dll out/StudCounter/
-          Copy-Item StudCounter.addin out/
+          foreach ($name in @("StudCounter", "CamberSize")) {
+            New-Item -ItemType Directory -Force "out/$name" | Out-Null
+            Copy-Item "$name/bin/Release/$name.dll" "out/$name/"
+            Copy-Item "$name/$name.addin" out/
+          }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: StudCounter-Revit${{ matrix.revit }}
+          name: StructuralAddins-Revit${{ matrix.revit }}
           path: out/
 
       - name: Publish compiled add-in to the 'dist' branch
@@ -45,7 +50,7 @@ jobs:
           git worktree add --orphan -b dist-tmp ../dist
           Copy-Item -Recurse "$src/*" ../dist/
           Set-Location ../dist
-          Set-Content README.md "Compiled Stud Counter add-in for Revit ${{ matrix.revit }}. Built from commit ${{ github.sha }}."
+          Set-Content README.md "Compiled Stud Counter and Camber Size add-ins for Revit ${{ matrix.revit }}. Built from commit ${{ github.sha }}."
           git add -A
           git commit -m "Build ${{ github.sha }} (Revit ${{ matrix.revit }})"
           git push -f origin dist-tmp:dist
