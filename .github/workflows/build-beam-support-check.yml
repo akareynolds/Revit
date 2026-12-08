@@ -1,0 +1,70 @@
+name: Build Beam Support Check
+
+on:
+  push:
+    branches: [main, beam-support-check]
+    paths:
+      - "BeamSupportCheck/**"
+      - ".github/workflows/build-beam-support-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build and package for each Revit version
+        shell: pwsh
+        run: |
+          foreach ($v in @("2025", "2026")) {
+            dotnet build BeamSupportCheck/BeamSupportCheck.csproj -c Release -p:RevitVersion=$v -p:UseNuGetRevitApi=true -p:CI=true
+            if ($LASTEXITCODE -ne 0) { throw "Build failed for Revit $v" }
+
+            $dir = "out/Revit$v"
+            New-Item -ItemType Directory -Force "$dir/BeamSupportCheck" | Out-Null
+            Copy-Item BeamSupportCheck/bin/Release/BeamSupportCheck.dll "$dir/BeamSupportCheck/"
+            Copy-Item BeamSupportCheck/BeamSupportCheck.addin $dir/
+
+            # One-click installer for this Revit version
+            $bat = @(
+              '@echo off',
+              ('set DEST=%APPDATA%\Autodesk\Revit\Addins\' + $v),
+              'if not exist "%DEST%\BeamSupportCheck" mkdir "%DEST%\BeamSupportCheck"',
+              'copy /Y "%~dp0BeamSupportCheck\BeamSupportCheck.dll" "%DEST%\BeamSupportCheck\" >nul',
+              'copy /Y "%~dp0BeamSupportCheck.addin" "%DEST%\" >nul',
+              ('echo Installed Beam Support Check for Revit ' + $v + ' to %DEST%'),
+              'echo Close and reopen Revit, then choose Always Load if prompted.',
+              'pause'
+            )
+            Set-Content -Path "$dir/Install.bat" -Value $bat -Encoding ASCII
+
+            # Rebuild cleanly so the next version does not reuse outputs
+            Remove-Item -Recurse -Force BeamSupportCheck/bin, BeamSupportCheck/obj
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeamSupportCheck
+          path: out/
+
+      - name: Publish compiled add-in to the 'dist-beam-support-check' branch
+        shell: pwsh
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          $src = (Resolve-Path out).Path
+          git worktree add --orphan -b dist-bsc-tmp ../dist-bsc
+          Copy-Item -Recurse "$src/*" ../dist-bsc/
+          Set-Location ../dist-bsc
+          Set-Content README.md "Compiled Beam Support Check add-in. Open the folder for your Revit version and run Install.bat. Built from commit ${{ github.sha }}."
+          git add -A
+          git commit -m "Build ${{ github.sha }}"
+          git push -f origin dist-bsc-tmp:dist-beam-support-check

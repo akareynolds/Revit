@@ -40,6 +40,14 @@
     </Reference>
   </ItemGroup>
 
+  <!-- Keep the Beam Support Check project's sources out of this build -->
+  <ItemGroup>
+    <Compile Remove="BeamSupportCheck\**" />
+    <None Remove="BeamSupportCheck\**" />
+    <EmbeddedResource Remove="BeamSupportCheck\**" />
+    <Page Remove="BeamSupportCheck\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Update="StudCounter.addin" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
