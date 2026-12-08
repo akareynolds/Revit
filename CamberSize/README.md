@@ -11,16 +11,16 @@ Fills in the **Camber Size** parameter for W-shape beams (the `W-Wide Flange` fa
 
 ## Entering camber
 
-Always enter camber **as a fraction, in inches**:
+Camber is always stored **as a fraction, in inches**. Enter it as a fraction, or as a decimal and the tool converts it:
 
 | You want | Enter |
 |---|---|
 | 3/4 in. | `3/4` |
 | 1 in. | `1` |
 | 1.25 in. | `1 1/4` |
-| 1.5 in. | `1 1/2` (not `1.5`) |
+| 1.5 in. | `1 1/2` or `1.5` (converted to `1 1/2"`) |
 
-- Decimals are rejected with a message showing how to enter the value.
+- Decimals are converted to the nearest 1/16" and shown as a fraction in the table. The status line lists each conversion, and flags any value that had to be rounded (for example 1.3 becomes 1 5/16").
 - The inch mark (`"`) is optional.
 - Enter `0` to clear the camber on every beam of that size. Sizes left blank are not changed.
 - Values are written to Revit's built-in **Camber Size** parameter as text, e.g. `1 1/2"`, which standard beam tags read.

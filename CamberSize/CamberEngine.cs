@@ -31,7 +31,15 @@ namespace CamberSize
     {
         public const string EntryHelp =
             "Enter camber in inches as a whole number and/or fraction, e.g. 3/4, 1, 1 1/4, 1 1/2. " +
-            "Do not use decimals: enter 1 1/2, not 1.5.";
+            "Decimals such as 1.5 are also accepted and converted to fractions.";
+
+        /// <summary>True when the entry was typed as a decimal (e.g. "1.5") rather than a fraction.</summary>
+        public static bool IsDecimal(string text) =>
+            !string.IsNullOrEmpty(text) && (text.Contains(".") || text.Contains(","));
+
+        /// <summary>True when a decimal value is not an exact 1/16" (it was rounded on conversion).</summary>
+        public static bool NeedsRounding(double inches) =>
+            Math.Abs(inches * 16.0 - Math.Round(inches * 16.0)) > 1e-6;
 
         public static string Format(double inches)
         {
@@ -47,19 +55,28 @@ namespace CamberSize
 
         /// <summary>
         /// Parses a fraction entry: "3/4", "1", "1 1/2", "1-1/2", optionally ending in ".
-        /// Decimals ("1.5") are rejected; the error message tells the user how to enter them.
+        /// Decimals ("1.5", ".75") are accepted and converted to the nearest 1/16" (1.5 -> 1 1/2").
         /// </summary>
         public static bool TryParse(string text, out double inches, out string error)
         {
             inches = 0;
             error = null;
             string t = (text ?? "").Trim().TrimEnd('"', '”').Trim();
+            if (t.EndsWith("in", StringComparison.OrdinalIgnoreCase)) t = t.Substring(0, t.Length - 2).Trim();
             if (t.Length == 0) { error = "blank"; return false; }
 
-            if (t.Contains(".") || t.Contains(","))
+            if (IsDecimal(t))
             {
-                error = "uses a decimal. " + EntryHelp;
-                return false;
+                string d = t.Replace(',', '.');
+                if (d.Contains(" ") || d.Contains("/") ||
+                    !double.TryParse(d, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double dec))
+                {
+                    error = "is not a valid number. " + EntryHelp;
+                    return false;
+                }
+                // Round to the nearest 1/16" so the value can always be written as a fraction.
+                inches = Math.Round(dec * 16.0, MidpointRounding.AwayFromZero) / 16.0;
+                return true;
             }
 
             t = t.Replace('-', ' ');

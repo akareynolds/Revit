@@ -23,6 +23,7 @@ namespace CamberSize
         private readonly CamberSettings _settings;
         private readonly ObservableCollection<SizeRow> _sizes = new ObservableCollection<SizeRow>();
         private List<BeamRow> _rows = new List<BeamRow>();
+        private readonly List<string> _conversions = new List<string>();
 
         public CamberWindow(UIDocument uidoc)
         {
@@ -63,6 +64,7 @@ namespace CamberSize
             SizeGrid.CommitEdit(DataGridEditingUnit.Row, true);
             ReadScope();
             _settings.Overwrite = OverwriteCheck.IsChecked == true;
+            _conversions.Clear();
 
             foreach (SizeRow row in _sizes)
             {
@@ -75,7 +77,18 @@ namespace CamberSize
                 if (!Inches.TryParse(text, out double inches, out string error))
                     return $"Camber for {row.Size} (\"{text}\") {error}";
                 _settings.SizeCamberIn[row.Size] = inches;
-                row.Camber = inches > 0 ? Inches.Format(inches) : "0";   // show the tidied entry, e.g. 1 1/2"
+                string tidy = inches > 0 ? Inches.Format(inches) : "0";
+
+                // Decimal entries are converted to fractions; tell the user what changed.
+                if (Inches.IsDecimal(text))
+                {
+                    string raw = text.Replace(',', '.').TrimEnd('"', '\u201D').Trim();
+                    bool rounded = double.TryParse(raw, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double dec)
+                                   && Inches.NeedsRounding(dec);
+                    _conversions.Add($"{row.Size}: {text} \u2192 {tidy}" + (rounded ? " (rounded to nearest 1/16\")" : ""));
+                }
+
+                row.Camber = tidy;   // show the tidied entry, e.g. 1 1/2"
             }
             SizeGrid.Items.Refresh();
             return null;
@@ -128,6 +141,8 @@ namespace CamberSize
             StatusText.Text = _rows.Count == 0
                 ? "No matching beams found. Check the scope and family name."
                 : $"{_rows.Count} beam(s) found, {toUpdate} will be updated.";
+            if (_conversions.Count > 0)
+                StatusText.Text += "  Converted to fractions: " + string.Join("; ", _conversions) + ".";
             ApplyButton.IsEnabled = toUpdate > 0;
             return true;
         }

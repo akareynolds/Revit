@@ -50,7 +50,7 @@
                             <LineBreak/>
                             <Run Text="Examples: 3/4   1   1 1/4   1 1/2"/>
                             <LineBreak/>
-                            <Run Text="Do not use decimals: enter 1 1/2, not 1.5. The inch mark (&quot;) is optional."/>
+                            <Run Text="Decimals are converted automatically: 1.5 becomes 1 1/2&quot;. The inch mark (&quot;) is optional."/>
                             <LineBreak/>
                             <Run Foreground="#555" Text="Enter 0 to clear the camber for a size. Sizes left blank are not changed."/>
                         </TextBlock>
