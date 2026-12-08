@@ -102,7 +102,7 @@ namespace BeamSupportCheck
                 Content = "Reset colors",
                 Padding = new Thickness(12, 4, 12, 4),
                 Margin = new Thickness(0, 0, 8, 0),
-                IsEnabled = false
+                IsEnabled = colorizer != null && colorizer.HasOverrides
             };
             _resetColors.Click += (s, e) => OnReset();
             tools.Children.Add(_resetColors);

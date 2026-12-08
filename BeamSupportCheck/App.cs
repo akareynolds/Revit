@@ -78,6 +78,16 @@ namespace BeamSupportCheck
                 ToolTip = "Checks that beams supporting other beams are deeper, or the same nominal depth. Same-depth framing is flagged for bottom flange coping."
             };
             panel.AddItem(button);
+
+            var clear = new PushButtonData(
+                "BeamSupportClearColors",
+                "Clear Beam\nColors",
+                Assembly.GetExecutingAssembly().Location,
+                typeof(ClearColorsCommand).FullName)
+            {
+                ToolTip = "Removes the red, orange and blue Beam Support Check colors from the current view or all views. Works after the results window is closed or Revit is restarted."
+            };
+            panel.AddItem(clear);
             _buttonAdded = true;
         }
 

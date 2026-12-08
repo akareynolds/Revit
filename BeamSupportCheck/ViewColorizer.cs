@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -16,13 +17,107 @@ namespace BeamSupportCheck
 
         private readonly Document _doc;
         private readonly View _view;
-        private readonly Dictionary<ElementId, OverrideGraphicSettings> _originals =
-            new Dictionary<ElementId, OverrideGraphicSettings>();
+        private readonly Dictionary<ElementId, OverrideGraphicSettings> _originals;
+
+        // Overrides each beam had before this add-in colored it, per document and view, kept for the
+        // Revit session so "Clear Beam Colors" can restore them after the results window is closed.
+        private static readonly Dictionary<string, Dictionary<ElementId, OverrideGraphicSettings>> SessionOriginals =
+            new Dictionary<string, Dictionary<ElementId, OverrideGraphicSettings>>();
 
         public ViewColorizer(Document doc, View view)
         {
             _doc = doc;
             _view = view;
+            _originals = OriginalsFor(doc, view);
+        }
+
+        /// <summary>True when the view can take element graphic overrides.</summary>
+        public static bool CanOverride(View view)
+        {
+            return view != null && !view.IsTemplate && !(view is ViewSheet) && !(view is ViewSchedule);
+        }
+
+        private static Dictionary<ElementId, OverrideGraphicSettings> OriginalsFor(Document doc, View view)
+        {
+            string key = doc.PathName + "|" + doc.Title + "|" + view.UniqueId;
+            Dictionary<ElementId, OverrideGraphicSettings> store;
+            if (!SessionOriginals.TryGetValue(key, out store))
+            {
+                store = new Dictionary<ElementId, OverrideGraphicSettings>();
+                SessionOriginals[key] = store;
+            }
+            return store;
+        }
+
+        /// <summary>
+        /// True when an override is one this add-in applies: projection and cut lines both set to
+        /// exactly the red, orange or blue used here. Used to find our colors after the fact.
+        /// </summary>
+        public static bool IsBeamCheckOverride(OverrideGraphicSettings ogs)
+        {
+            if (ogs == null) return false;
+            Color line = ogs.ProjectionLineColor;
+            Color cut = ogs.CutLineColor;
+            if (line == null || cut == null || !line.IsValid || !cut.IsValid) return false;
+            if (!Same(line, cut)) return false;
+            return Same(line, SupportedColor) || Same(line, SupportingColor) || Same(line, CopeColor);
+        }
+
+        private static bool Same(Color a, Color b)
+        {
+            return a.Red == b.Red && a.Green == b.Green && a.Blue == b.Blue;
+        }
+
+        /// <summary>
+        /// Removes Beam Support Check colors from structural framing in the given views, whether or
+        /// not the results window that applied them is still open. Each beam gets back the override
+        /// it had before coloring if that is known from this Revit session; otherwise its override
+        /// is cleared. Returns the number of beams cleared; views that could not be changed are
+        /// listed in failedViews.
+        /// </summary>
+        public static int Clear(Document doc, IEnumerable<View> views, List<string> failedViews)
+        {
+            int count = 0;
+            using (var t = new Transaction(doc, "Clear Beam Support Check colors"))
+            {
+                t.Start();
+                foreach (View view in views)
+                {
+                    if (!CanOverride(view)) continue;
+                    Dictionary<ElementId, OverrideGraphicSettings> originals = OriginalsFor(doc, view);
+                    try
+                    {
+                        List<ElementId> beams = new FilteredElementCollector(doc, view.Id)
+                            .OfCategory(BuiltInCategory.OST_StructuralFraming)
+                            .WhereElementIsNotElementType()
+                            .ToElementIds()
+                            .ToList();
+
+                        using (var st = new SubTransaction(doc))
+                        {
+                            st.Start();
+                            int inView = 0;
+                            foreach (ElementId id in beams)
+                            {
+                                if (!IsBeamCheckOverride(view.GetElementOverrides(id))) continue;
+                                OverrideGraphicSettings original;
+                                view.SetElementOverrides(id,
+                                    originals.TryGetValue(id, out original) ? original : new OverrideGraphicSettings());
+                                inView++;
+                            }
+                            st.Commit();
+                            count += inView;
+                        }
+                        originals.Clear();
+                    }
+                    catch (Exception)
+                    {
+                        if (failedViews != null) failedViews.Add(view.Name);
+                    }
+                }
+                t.Commit();
+            }
+            return count;
         }
 
         public string ViewName => _view.Name;
@@ -116,7 +211,11 @@ namespace BeamSupportCheck
             if (_doc.GetElement(id) == null) return false;
 
             if (!_originals.ContainsKey(id))
-                _originals[id] = _view.GetElementOverrides(id);
+            {
+                OverrideGraphicSettings current = _view.GetElementOverrides(id);
+                // Already colored by an earlier run whose originals were lost: treat as no override
+                _originals[id] = IsBeamCheckOverride(current) ? new OverrideGraphicSettings() : current;
+            }
 
             var ogs = new OverrideGraphicSettings();
             ogs.SetProjectionLineColor(color);
