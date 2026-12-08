@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Autodesk.Revit.UI;
 
 namespace CamberSize
@@ -18,13 +19,10 @@ namespace CamberSize
 
     public partial class CamberWindow : Window
     {
-        private static readonly double[] Increments = { 0.125, 0.25, 0.5 };
-
         private readonly UIDocument _uidoc;
         private readonly CamberSettings _settings;
         private readonly ObservableCollection<SizeRow> _sizes = new ObservableCollection<SizeRow>();
         private List<BeamRow> _rows = new List<BeamRow>();
-        private bool _loading;
 
         public CamberWindow(UIDocument uidoc)
         {
@@ -33,53 +31,27 @@ namespace CamberSize
             _settings = CamberSettings.Load();
             SizeGrid.ItemsSource = _sizes;
 
+            // Default to the selection when beams are selected before starting.
             if (uidoc.Selection.GetElementIds().Count > 0)
                 _settings.Scope = BeamScope.Selection;
 
-            LoadUi();
+            ScopeModel.IsChecked = _settings.Scope == BeamScope.EntireModel;
+            ScopeView.IsChecked = _settings.Scope == BeamScope.ActiveView;
+            ScopeSelection.IsChecked = _settings.Scope == BeamScope.Selection;
+            FamilyFilterBox.Text = _settings.FamilyFilter;
+            OverwriteCheck.IsChecked = _settings.Overwrite;
+
+            ScopeModel.Checked += Scope_Changed;
+            ScopeView.Checked += Scope_Changed;
+            ScopeSelection.Checked += Scope_Changed;
+
             RefreshSizeList();
             RunPreview();
         }
 
-        // ---------- settings <-> UI ----------
-
-        private static string Num(double d) => d.ToString(CultureInfo.CurrentCulture);
-
-        private void LoadUi()
-        {
-            _loading = true;
-            FamilyFilterBox.Text = _settings.FamilyFilter;
-            BeamsOnlyCheck.IsChecked = _settings.BeamsOnly;
-            CompositeOnlyCheck.IsChecked = _settings.CompositeOnly;
-            ScopeModel.IsChecked = _settings.Scope == BeamScope.EntireModel;
-            ScopeView.IsChecked = _settings.Scope == BeamScope.ActiveView;
-            ScopeSelection.IsChecked = _settings.Scope == BeamScope.Selection;
-
-            MethodLength.IsChecked = _settings.Method == CamberMethod.ByLength;
-            MethodSize.IsChecked = _settings.Method == CamberMethod.BySize;
-
-            InchesPerBox.Text = Inches.Format(_settings.InchesPer).TrimEnd('"');
-            PerLengthBox.Text = Num(_settings.PerLengthFt);
-            LengthBasisCombo.SelectedIndex = (int)_settings.LengthBasis;
-            int inc = Array.FindIndex(Increments, x => Math.Abs(x - _settings.IncrementIn) < 1e-9);
-            IncrementCombo.SelectedIndex = inc >= 0 ? inc : 1;
-            RoundingCombo.SelectedIndex = (int)_settings.Rounding;
-            MinSpanBox.Text = Num(_settings.MinSpanFt);
-            MinCamberBox.Text = _settings.MinCamberIn > 0 ? Inches.Format(_settings.MinCamberIn).TrimEnd('"') : "0";
-            MaxCamberBox.Text = _settings.MaxCamberIn > 0 ? Inches.Format(_settings.MaxCamberIn).TrimEnd('"') : "";
-
-            ParamBox.Text = _settings.ParameterName;
-            OverwriteCheck.IsChecked = _settings.Overwrite;
-            ClearCheck.IsChecked = _settings.ClearWhenNone;
-            _loading = false;
-            UpdateMethodPanels();
-        }
-
-        private void ReadFilterOptions()
+        private void ReadScope()
         {
             _settings.FamilyFilter = FamilyFilterBox.Text.Trim();
-            _settings.BeamsOnly = BeamsOnlyCheck.IsChecked == true;
-            _settings.CompositeOnly = CompositeOnlyCheck.IsChecked == true;
             _settings.Scope = ScopeView.IsChecked == true ? BeamScope.ActiveView
                             : ScopeSelection.IsChecked == true ? BeamScope.Selection
                             : BeamScope.EntireModel;
@@ -89,39 +61,8 @@ namespace CamberSize
         private string ReadUi()
         {
             SizeGrid.CommitEdit(DataGridEditingUnit.Row, true);
-            ReadFilterOptions();
-
-            _settings.Method = MethodSize.IsChecked == true ? CamberMethod.BySize : CamberMethod.ByLength;
-            _settings.LengthBasis = (LengthBasis)Math.Max(0, LengthBasisCombo.SelectedIndex);
-            _settings.IncrementIn = Increments[Math.Max(0, IncrementCombo.SelectedIndex)];
-            _settings.Rounding = (RoundingMode)Math.Max(0, RoundingCombo.SelectedIndex);
-            _settings.ParameterName = ParamBox.Text.Trim();
+            ReadScope();
             _settings.Overwrite = OverwriteCheck.IsChecked == true;
-            _settings.ClearWhenNone = ClearCheck.IsChecked == true;
-
-            if (_settings.Method == CamberMethod.ByLength)
-            {
-                if (!Inches.TryParse(InchesPerBox.Text, out double per) || per <= 0)
-                    return "Enter inches of camber greater than zero, e.g. 1/4.";
-                if (!TryParseDouble(PerLengthBox.Text, out double len) || len <= 0)
-                    return "Enter a beam length (ft) greater than zero.";
-                if (!TryParseDouble(MinSpanBox.Text, out double minSpan) || minSpan < 0)
-                    return "Minimum span must be a number of feet, 0 or more.";
-                double minCamber = 0;
-                if (MinCamberBox.Text.Trim().Length > 0 && !Inches.TryParse(MinCamberBox.Text, out minCamber))
-                    return "Minimum camber must be in inches, e.g. 3/4.";
-                double maxCamber = 0;
-                if (MaxCamberBox.Text.Trim().Length > 0 && !Inches.TryParse(MaxCamberBox.Text, out maxCamber))
-                    return "Maximum camber must be in inches, e.g. 2 1/2, or blank.";
-                if (maxCamber > 0 && maxCamber < minCamber)
-                    return "Maximum camber is smaller than the minimum camber.";
-
-                _settings.InchesPer = per;
-                _settings.PerLengthFt = len;
-                _settings.MinSpanFt = minSpan;
-                _settings.MinCamberIn = minCamber;
-                _settings.MaxCamberIn = maxCamber;
-            }
 
             foreach (SizeRow row in _sizes)
             {
@@ -131,36 +72,25 @@ namespace CamberSize
                     _settings.SizeCamberIn.Remove(row.Size);
                     continue;
                 }
-                if (!Inches.TryParse(text, out double inches))
-                    return $"Camber for {row.Size} must be in inches, e.g. 3/4 or 1 1/4.";
+                if (!Inches.TryParse(text, out double inches, out string error))
+                    return $"Camber for {row.Size} (\"{text}\") {error}";
                 _settings.SizeCamberIn[row.Size] = inches;
+                row.Camber = inches > 0 ? Inches.Format(inches) : "0";   // show the tidied entry, e.g. 1 1/2"
             }
+            SizeGrid.Items.Refresh();
             return null;
         }
 
-        private static bool TryParseDouble(string text, out double value) =>
-            double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value) ||
-            double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
-
-        private void UpdateMethodPanels()
-        {
-            bool byLength = MethodLength.IsChecked == true;
-            LengthPanel.IsEnabled = byLength;
-            SizePanel.IsEnabled = !byLength;
-        }
-
-        // ---------- size list ----------
-
         private void RefreshSizeList()
         {
+            // Keep valid entries typed in the grid before rebuilding it.
             SizeGrid.CommitEdit(DataGridEditingUnit.Row, true);
             foreach (SizeRow r in _sizes)
             {
-                if (Inches.TryParse(r.Camber, out double c)) _settings.SizeCamberIn[r.Size] = c;
+                if (Inches.TryParse(r.Camber, out double c, out _)) _settings.SizeCamberIn[r.Size] = c;
             }
 
-            ReadFilterOptions();
-
+            ReadScope();
             var groups = CamberEngine.CollectBeams(_uidoc, _settings)
                 .GroupBy(CamberEngine.SizeOf, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, new SizeComparer());
@@ -173,20 +103,20 @@ namespace CamberSize
                     Size = g.Key,
                     BeamCount = g.Count(),
                     Camber = _settings.SizeCamberIn.TryGetValue(g.Key, out double c)
-                        ? (c > 0 ? Inches.Format(c).TrimEnd('"') : "0")
+                        ? (c > 0 ? Inches.Format(c) : "0")
                         : ""
                 });
             }
         }
-
-        // ---------- preview / apply ----------
 
         private bool RunPreview()
         {
             string error = ReadUi();
             if (error != null)
             {
+                StatusText.Foreground = Brushes.Firebrick;
                 StatusText.Text = error;
+                ApplyButton.IsEnabled = false;
                 return false;
             }
 
@@ -194,14 +124,19 @@ namespace CamberSize
             PreviewGrid.ItemsSource = _rows;
 
             int toUpdate = _rows.Count(r => r.WillUpdate);
+            StatusText.Foreground = Brushes.Black;
             StatusText.Text = _rows.Count == 0
-                ? "No matching beams found. Check the family name filter, scope and composite-only option."
+                ? "No matching beams found. Check the scope and family name."
                 : $"{_rows.Count} beam(s) found, {toUpdate} will be updated.";
             ApplyButton.IsEnabled = toUpdate > 0;
             return true;
         }
 
-        private void Preview_Click(object sender, RoutedEventArgs e) => RunPreview();
+        private void Scope_Changed(object sender, RoutedEventArgs e)
+        {
+            RefreshSizeList();
+            RunPreview();
+        }
 
         private void RefreshSizes_Click(object sender, RoutedEventArgs e)
         {
@@ -209,11 +144,7 @@ namespace CamberSize
             RunPreview();
         }
 
-        private void Method_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_loading || LengthPanel == null || SizePanel == null) return;
-            UpdateMethodPanels();
-        }
+        private void Preview_Click(object sender, RoutedEventArgs e) => RunPreview();
 
         private void Apply_Click(object sender, RoutedEventArgs e)
         {
@@ -222,7 +153,7 @@ namespace CamberSize
 
             try
             {
-                var (updated, failed) = CamberEngine.Apply(_uidoc.Document, _rows, _settings);
+                var (updated, failed) = CamberEngine.Apply(_uidoc.Document, _rows);
                 _settings.Save();
                 RunPreview();
                 StatusText.Text = failed == 0
@@ -241,7 +172,7 @@ namespace CamberSize
             base.OnClosed(e);
         }
 
-        /// <summary>Sorts W sizes by depth, then weight.</summary>
+        /// <summary>Sorts W sizes by depth, then weight (W8X10 before W10X12 before W10X22).</summary>
         private class SizeComparer : IComparer<string>
         {
             public int Compare(string a, string b)

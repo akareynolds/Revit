@@ -3,7 +3,7 @@
 | Add-in | Folder | What it does |
 |---|---|---|
 | Stud Counter | `StudCounter/` | Fills in Number of studs on W beams, by length or by size |
-| Camber Size | `CamberSize/` | Fills in Camber Size on W beams, by length or by size |
+| Camber Size | `CamberSize/` | Fills in Camber Size on W beams, one fraction value per beam size |
 
 Both add a button to **Add-Ins > Structural Tools** in Revit.
 

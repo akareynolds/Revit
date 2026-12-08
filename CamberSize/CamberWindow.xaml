@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Camber Size - W Beams"
-        Width="1020" Height="760" MinWidth="860" MinHeight="600"
+        Width="1000" Height="680" MinWidth="820" MinHeight="520"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         FontSize="12">
     <Window.Resources>
@@ -10,20 +10,11 @@
             <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="Padding" Value="6"/>
         </Style>
-        <Style TargetType="TextBlock" x:Key="Label">
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style TargetType="TextBlock" x:Key="Hint">
-            <Setter Property="Foreground" Value="#666"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="Margin" Value="0,2,0,4"/>
-        </Style>
     </Window.Resources>
 
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="385"/>
+            <ColumnDefinition Width="360"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -32,112 +23,54 @@
         </Grid.RowDefinitions>
 
         <!-- Options -->
-        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
-            <StackPanel>
+        <DockPanel Grid.Column="0" Margin="0,0,10,0">
 
-                <GroupBox Header="Beams to include">
-                    <StackPanel>
-                        <DockPanel Margin="0,2">
-                            <TextBlock Text="Family name contains:" Width="135" Style="{StaticResource Label}"/>
-                            <TextBox x:Name="FamilyFilterBox"/>
-                        </DockPanel>
-                        <CheckBox x:Name="BeamsOnlyCheck" Margin="0,6,0,2"
-                                  Content="Beams only (skip braces and other framing)"/>
-                        <CheckBox x:Name="CompositeOnlyCheck" Margin="0,2,0,6"
-                                  Content="Only composite beams (Number of studs greater than 0)"/>
-                        <TextBlock Text="Scope:"/>
-                        <RadioButton x:Name="ScopeModel" GroupName="Scope" Content="Entire model" Margin="0,2"/>
-                        <RadioButton x:Name="ScopeView" GroupName="Scope" Content="Active view" Margin="0,2"/>
-                        <RadioButton x:Name="ScopeSelection" GroupName="Scope" Content="Current selection" Margin="0,2"/>
-                    </StackPanel>
-                </GroupBox>
+            <GroupBox DockPanel.Dock="Top" Header="Beams to update">
+                <StackPanel>
+                    <RadioButton x:Name="ScopeView" GroupName="Scope" Content="Current view" Margin="0,2"/>
+                    <RadioButton x:Name="ScopeSelection" GroupName="Scope" Content="Selected beams" Margin="0,2"/>
+                    <RadioButton x:Name="ScopeModel" GroupName="Scope" Content="Entire project" Margin="0,2"/>
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Family name contains:" Width="130" VerticalAlignment="Center"/>
+                        <TextBox x:Name="FamilyFilterBox"/>
+                    </DockPanel>
+                </StackPanel>
+            </GroupBox>
 
-                <GroupBox Header="Method">
-                    <StackPanel>
-                        <RadioButton x:Name="MethodLength" GroupName="Method" FontWeight="SemiBold"
-                                     Content="By beam length" Checked="Method_Changed"/>
-                        <StackPanel x:Name="LengthPanel" Margin="18,6,0,10">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox x:Name="InchesPerBox" Width="50"/>
-                                <TextBlock Text="  in. of camber per  " Style="{StaticResource Label}"/>
-                                <TextBox x:Name="PerLengthBox" Width="50"/>
-                                <TextBlock Text="  ft of beam" Style="{StaticResource Label}"/>
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Example: 1/4 in. per 10 ft gives 3/4&quot; on a 30'-0&quot; beam. Inches accept fractions (3/4, 1 1/4) or decimals."/>
-                            <DockPanel Margin="0,4">
-                                <TextBlock Text="Length basis:" Width="110" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="LengthBasisCombo">
-                                    <ComboBoxItem Content="Cut length"/>
-                                    <ComboBoxItem Content="Centerline (location line) length"/>
-                                </ComboBox>
-                            </DockPanel>
-                            <DockPanel Margin="0,4">
-                                <TextBlock Text="Round to:" Width="110" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="IncrementCombo" Width="70" HorizontalAlignment="Left">
-                                    <ComboBoxItem Content="1/8&quot;"/>
-                                    <ComboBoxItem Content="1/4&quot;"/>
-                                    <ComboBoxItem Content="1/2&quot;"/>
-                                </ComboBox>
-                                <ComboBox x:Name="RoundingCombo" Margin="6,0,0,0">
-                                    <ComboBoxItem Content="Round up"/>
-                                    <ComboBoxItem Content="Round to nearest"/>
-                                    <ComboBoxItem Content="Round down"/>
-                                </ComboBox>
-                            </DockPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,4">
-                                <TextBlock Text="Minimum span:" Width="110" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="MinSpanBox" Width="50"/>
-                                <TextBlock Text="  ft (shorter beams: no camber)" Style="{StaticResource Label}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,4">
-                                <TextBlock Text="Minimum camber:" Width="110" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="MinCamberBox" Width="50"/>
-                                <TextBlock Text="  in. (smaller: no camber)" Style="{StaticResource Label}"/>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,4">
-                                <TextBlock Text="Maximum camber:" Width="110" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="MaxCamberBox" Width="50"/>
-                                <TextBlock Text="  in. (blank = no cap)" Style="{StaticResource Label}"/>
-                            </StackPanel>
-                        </StackPanel>
+            <GroupBox DockPanel.Dock="Bottom" Header="Options">
+                <CheckBox x:Name="OverwriteCheck" Content="Overwrite beams that already have a camber value"/>
+            </GroupBox>
 
-                        <RadioButton x:Name="MethodSize" GroupName="Method" FontWeight="SemiBold"
-                                     Content="By beam size" Checked="Method_Changed"/>
-                        <StackPanel x:Name="SizePanel" Margin="18,6,0,0">
-                            <TextBlock Style="{StaticResource Hint}"
-                                       Text="Enter camber per beam for each size, e.g. 3/4 or 1 1/4. Enter 0 for no camber. Sizes left blank are skipped. Values are remembered for next time."/>
-                            <DataGrid x:Name="SizeGrid" Height="190" AutoGenerateColumns="False"
-                                      CanUserAddRows="False" CanUserDeleteRows="False"
-                                      HeadersVisibility="Column" SelectionUnit="Cell">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Size" Binding="{Binding Size}" IsReadOnly="True" Width="*"/>
-                                    <DataGridTextColumn Header="Beams" Binding="{Binding BeamCount}" IsReadOnly="True" Width="55"/>
-                                    <DataGridTextColumn Header="Camber (in.)"
-                                                        Binding="{Binding Camber, UpdateSourceTrigger=PropertyChanged}" Width="105"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <Button Content="Refresh size list" HorizontalAlignment="Left"
-                                    Margin="0,6,0,0" Padding="10,2" Click="RefreshSizes_Click"/>
-                        </StackPanel>
-                    </StackPanel>
-                </GroupBox>
+            <GroupBox Header="Camber by beam size">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="#FFF4CE" BorderBrush="#E0C46C" BorderThickness="1"
+                            Padding="8,6" Margin="0,0,0,6">
+                        <TextBlock TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Text="Enter camber as a fraction, in inches."/>
+                            <LineBreak/>
+                            <Run Text="Examples: 3/4   1   1 1/4   1 1/2"/>
+                            <LineBreak/>
+                            <Run Text="Do not use decimals: enter 1 1/2, not 1.5. The inch mark (&quot;) is optional."/>
+                            <LineBreak/>
+                            <Run Foreground="#555" Text="Enter 0 to clear the camber for a size. Sizes left blank are not changed."/>
+                        </TextBlock>
+                    </Border>
+                    <Button DockPanel.Dock="Bottom" Content="Refresh size list" HorizontalAlignment="Left"
+                            Margin="0,6,0,0" Padding="10,2" Click="RefreshSizes_Click"/>
+                    <DataGrid x:Name="SizeGrid" AutoGenerateColumns="False" MinHeight="150"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" SelectionUnit="Cell">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Size" Binding="{Binding Size}" IsReadOnly="True" Width="*"/>
+                            <DataGridTextColumn Header="Beams" Binding="{Binding BeamCount}" IsReadOnly="True" Width="55"/>
+                            <DataGridTextColumn Header="Camber (in.)"
+                                                Binding="{Binding Camber, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </GroupBox>
 
-                <GroupBox Header="Write to">
-                    <StackPanel>
-                        <DockPanel>
-                            <TextBlock Text="Parameter:" Width="70" Style="{StaticResource Label}"/>
-                            <TextBox x:Name="ParamBox"/>
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource Hint}"
-                                   Text="Leave blank to use Revit's built-in Camber Size parameter. Type a name to write to a shared or project parameter instead."/>
-                        <CheckBox x:Name="OverwriteCheck" Content="Overwrite beams that already have a value" Margin="0,2"/>
-                        <CheckBox x:Name="ClearCheck" Content="Clear the value on beams that need no camber" Margin="0,2"/>
-                    </StackPanel>
-                </GroupBox>
-
-            </StackPanel>
-        </ScrollViewer>
+        </DockPanel>
 
         <!-- Preview -->
         <DockPanel Grid.Column="1">
@@ -146,13 +79,12 @@
                       CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                       AlternatingRowBackground="#F5F5F5">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="85"/>
-                    <DataGridTextColumn Header="Mark" Binding="{Binding Mark}" Width="55"/>
-                    <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="75"/>
-                    <DataGridTextColumn Header="Length" Binding="{Binding LengthText}" Width="75"/>
-                    <DataGridTextColumn Header="Studs" Binding="{Binding Studs}" Width="45"/>
-                    <DataGridTextColumn Header="Current" Binding="{Binding Current}" Width="60"/>
-                    <DataGridTextColumn Header="New" Binding="{Binding NewText}" Width="60"/>
+                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="90"/>
+                    <DataGridTextColumn Header="Mark" Binding="{Binding Mark}" Width="60"/>
+                    <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="80"/>
+                    <DataGridTextColumn Header="Length" Binding="{Binding LengthText}" Width="80"/>
+                    <DataGridTextColumn Header="Current" Binding="{Binding Current}" Width="65"/>
+                    <DataGridTextColumn Header="New" Binding="{Binding NewText}" Width="65"/>
                     <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
