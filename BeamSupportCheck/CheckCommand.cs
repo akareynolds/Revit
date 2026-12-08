@@ -72,7 +72,25 @@ namespace BeamSupportCheck
             catch (Exception ex)
             {
                 message = ex.Message;
+                WriteLog(ex);
                 return Result.Failed;
+            }
+        }
+
+        /// <summary>Best-effort error log at %LocalAppData%\BeamSupportCheck\log.txt.</summary>
+        private static void WriteLog(Exception ex)
+        {
+            try
+            {
+                string dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BeamSupportCheck");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "log.txt"),
+                    DateTime.Now.ToString("s") + "  " + ex + Environment.NewLine + Environment.NewLine);
+            }
+            catch
+            {
+                // logging must never throw
             }
         }
 
