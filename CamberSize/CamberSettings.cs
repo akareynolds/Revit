@@ -2,15 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 
 namespace CamberSize
 {
     public enum BeamScope { EntireModel, ActiveView, Selection }
 
-    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\CamberSize\settings.txt.</summary>
+    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\CamberSize\settings-<RevitVersion>.txt (one file per Revit version).</summary>
     public class CamberSettings
     {
-        public string FamilyFilter = "W-Wide Flange";
+        public string FamilyFilter = DefaultFamilyFilter;
         public BeamScope Scope = BeamScope.EntireModel;
         public bool Overwrite = true;
 
@@ -18,9 +20,25 @@ namespace CamberSize
         public Dictionary<string, double> SizeCamberIn =
             new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The Revit version this build targets (set by the project file), e.g. "2027".</summary>
+        public static readonly string RevitVersion =
+            typeof(CamberSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
+
+        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
+
+        /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
+        public static string DefaultFamilyFilter => RevitYear >= 2027 ? "W Shapes (TC)" : "W-Wide Flange";
+
+        private static string Folder =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "CamberSize");
+
+        // Each Revit version keeps its own settings, so family names from one version don't carry into another.
         private static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                         "SmithGroup", "CamberSize", "settings.txt");
+            Path.Combine(Folder, RevitVersion.Length > 0 ? $"settings-{RevitVersion}.txt" : "settings.txt");
+
+        // Settings saved before per-version files existed (shared by all versions).
+        private static string LegacyPath => Path.Combine(Folder, "settings.txt");
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -29,8 +47,10 @@ namespace CamberSize
             var s = new CamberSettings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (string raw in File.ReadAllLines(FilePath))
+                bool legacy = !File.Exists(FilePath);
+                string path = legacy ? LegacyPath : FilePath;
+                if (!File.Exists(path)) return s;
+                foreach (string raw in File.ReadAllLines(path))
                 {
                     int eq = raw.LastIndexOf('=');
                     if (eq <= 0) continue;
@@ -46,7 +66,7 @@ namespace CamberSize
 
                     switch (key)
                     {
-                        case "FamilyFilter": s.FamilyFilter = val; break;
+                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;
                         case "Overwrite": s.Overwrite = val == "True"; break;
                     }

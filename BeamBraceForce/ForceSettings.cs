@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 
 namespace BeamBraceForce
 {
     public enum MemberScope { EntireModel, ActiveView, Selection }
     public enum ForceMethod { SameForAll, BySize }
 
-    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\BeamBraceForce\settings.txt.</summary>
+    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\BeamBraceForce\settings-<RevitVersion>.txt (one file per Revit version).</summary>
     public class ForceSettings
     {
         public string FamilyFilter = "";               // blank = all structural framing families
@@ -23,17 +25,35 @@ namespace BeamBraceForce
         public Dictionary<string, string> SizeForces =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The Revit version this build targets (set by the project file), e.g. "2027".</summary>
+        public static readonly string RevitVersion =
+            typeof(ForceSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
+
+        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
+
+        /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
+        public static string DefaultFamilyFilter => "";
+
+        private static string Folder =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "BeamBraceForce");
+
+        // Each Revit version keeps its own settings, so family names from one version don't carry into another.
         private static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                         "SmithGroup", "BeamBraceForce", "settings.txt");
+            Path.Combine(Folder, RevitVersion.Length > 0 ? $"settings-{RevitVersion}.txt" : "settings.txt");
+
+        // Settings saved before per-version files existed (shared by all versions).
+        private static string LegacyPath => Path.Combine(Folder, "settings.txt");
 
         public static ForceSettings Load()
         {
             var s = new ForceSettings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (string raw in File.ReadAllLines(FilePath))
+                bool legacy = !File.Exists(FilePath);
+                string path = legacy ? LegacyPath : FilePath;
+                if (!File.Exists(path)) return s;
+                foreach (string raw in File.ReadAllLines(path))
                 {
                     // Keys never contain '=', but force text does, so split on the FIRST '='.
                     int eq = raw.IndexOf('=');
@@ -49,7 +69,7 @@ namespace BeamBraceForce
 
                     switch (key)
                     {
-                        case "FamilyFilter": s.FamilyFilter = val; break;
+                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
                         case "IncludeBeams": s.IncludeBeams = val == "True"; break;
                         case "IncludeBraces": s.IncludeBraces = val == "True"; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;

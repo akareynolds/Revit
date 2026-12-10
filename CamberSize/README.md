@@ -1,6 +1,6 @@
 # Camber Size: Revit add-in
 
-Fills in the **Camber Size** parameter for W-shape beams (the `W-Wide Flange` family by default) from a simple table: one camber value per beam size.
+Fills in the **Camber Size** parameter for W-shape beams (the `W-Wide Flange` family by default; `W Shapes (TC)` in Revit 2027) from a simple table: one camber value per beam size.
 
 ## Using it
 

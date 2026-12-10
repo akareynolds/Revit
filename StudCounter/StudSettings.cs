@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 
 namespace StudCounter
 {
@@ -10,10 +12,10 @@ namespace StudCounter
     public enum RoundingMode { Up, Nearest, Down }
     public enum LengthBasis { CutLength, CenterlineLength }
 
-    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\StudCounter\settings.txt.</summary>
+    /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\StudCounter\settings-<RevitVersion>.txt (one file per Revit version).</summary>
     public class StudSettings
     {
-        public string FamilyFilter = "W-Wide Flange";
+        public string FamilyFilter = DefaultFamilyFilter;
         public bool BeamsOnly = true;
         public BeamScope Scope = BeamScope.EntireModel;
         public StudMethod Method = StudMethod.ByLength;
@@ -34,9 +36,25 @@ namespace StudCounter
         public string ParameterName = "";
         public bool Overwrite = true;
 
+        /// <summary>The Revit version this build targets (set by the project file), e.g. "2027".</summary>
+        public static readonly string RevitVersion =
+            typeof(StudSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
+
+        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
+
+        /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
+        public static string DefaultFamilyFilter => RevitYear >= 2027 ? "W Shapes (TC)" : "W-Wide Flange";
+
+        private static string Folder =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "StudCounter");
+
+        // Each Revit version keeps its own settings, so family names from one version don't carry into another.
         private static string FilePath =>
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                         "SmithGroup", "StudCounter", "settings.txt");
+            Path.Combine(Folder, RevitVersion.Length > 0 ? $"settings-{RevitVersion}.txt" : "settings.txt");
+
+        // Settings saved before per-version files existed (shared by all versions).
+        private static string LegacyPath => Path.Combine(Folder, "settings.txt");
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -45,8 +63,10 @@ namespace StudCounter
             var s = new StudSettings();
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (string raw in File.ReadAllLines(FilePath))
+                bool legacy = !File.Exists(FilePath);
+                string path = legacy ? LegacyPath : FilePath;
+                if (!File.Exists(path)) return s;
+                foreach (string raw in File.ReadAllLines(path))
                 {
                     int eq = raw.LastIndexOf('=');
                     if (eq <= 0) continue;
@@ -62,7 +82,7 @@ namespace StudCounter
 
                     switch (key)
                     {
-                        case "FamilyFilter": s.FamilyFilter = val; break;
+                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
                         case "BeamsOnly": s.BeamsOnly = val == "True"; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;
                         case "Method": Enum.TryParse(val, out s.Method); break;
