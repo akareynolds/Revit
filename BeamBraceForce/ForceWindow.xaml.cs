@@ -72,6 +72,7 @@ namespace BeamBraceForce
             ScopeSelection.IsChecked = _settings.Scope == MemberScope.Selection;
             BeamsCheck.IsChecked = _settings.IncludeBeams;
             BracesCheck.IsChecked = _settings.IncludeBraces;
+            SteelOnlyCheck.IsChecked = _settings.SteelOnly;
             FamilyFilterBox.Text = _settings.FamilyFilter;
             MethodSingle.IsChecked = _settings.Method == ForceMethod.SameForAll;
             MethodSize.IsChecked = _settings.Method == ForceMethod.BySize;
@@ -83,6 +84,7 @@ namespace BeamBraceForce
             foreach (var rb in new[] { ScopeModel, ScopeView, ScopeSelection }) rb.Checked += Filter_Changed;
             BeamsCheck.Checked += Filter_Changed; BeamsCheck.Unchecked += Filter_Changed;
             BracesCheck.Checked += Filter_Changed; BracesCheck.Unchecked += Filter_Changed;
+            SteelOnlyCheck.Checked += Filter_Changed; SteelOnlyCheck.Unchecked += Filter_Changed;
 
             UpdateMethodPanels();
             UpdateSingleResult();
@@ -97,6 +99,7 @@ namespace BeamBraceForce
             _settings.FamilyFilter = FamilyFilterBox.Text.Trim();
             _settings.IncludeBeams = BeamsCheck.IsChecked == true;
             _settings.IncludeBraces = BracesCheck.IsChecked == true;
+            _settings.SteelOnly = SteelOnlyCheck.IsChecked == true;
             _settings.Scope = ScopeView.IsChecked == true ? MemberScope.ActiveView
                             : ScopeSelection.IsChecked == true ? MemberScope.Selection
                             : MemberScope.EntireModel;

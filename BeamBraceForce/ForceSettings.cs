@@ -15,6 +15,7 @@ namespace BeamBraceForce
         public string FamilyFilter = "";               // blank = all structural framing families
         public bool IncludeBeams = true;
         public bool IncludeBraces = true;
+        public bool SteelOnly = true;                  // steel members in any shape family
         public MemberScope Scope = MemberScope.Selection;
         public ForceMethod Method = ForceMethod.SameForAll;
         public string SingleEntry = "";
@@ -30,10 +31,8 @@ namespace BeamBraceForce
             typeof(ForceSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
 
-        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
 
         /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
-        public static string DefaultFamilyFilter => "";
 
         private static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "BeamBraceForce");
@@ -69,9 +68,10 @@ namespace BeamBraceForce
 
                     switch (key)
                     {
-                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
+                        case "FamilyFilter": s.FamilyFilter = val; break;
                         case "IncludeBeams": s.IncludeBeams = val == "True"; break;
                         case "IncludeBraces": s.IncludeBraces = val == "True"; break;
+                        case "SteelOnly": s.SteelOnly = val == "True"; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;
                         case "Method": Enum.TryParse(val, out s.Method); break;
                         case "SingleEntry": s.SingleEntry = val; break;
@@ -97,6 +97,7 @@ namespace BeamBraceForce
                     "FamilyFilter=" + FamilyFilter,
                     "IncludeBeams=" + IncludeBeams,
                     "IncludeBraces=" + IncludeBraces,
+                    "SteelOnly=" + SteelOnly,
                     "Scope=" + Scope,
                     "Method=" + Method,
                     "SingleEntry=" + SingleEntry,

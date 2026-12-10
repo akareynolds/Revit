@@ -40,11 +40,12 @@
                             <CheckBox x:Name="BeamsCheck" Content="Beams" Margin="0,0,16,0"/>
                             <CheckBox x:Name="BracesCheck" Content="Braces"/>
                         </StackPanel>
+                        <CheckBox x:Name="SteelOnlyCheck" Content="Steel members only (any shape family, e.g. W-Wide Flange, W Shapes (TC), HSS)" Margin="0,0,0,6"/>
                         <DockPanel>
                             <TextBlock Text="Family name contains:" Width="130" VerticalAlignment="Center"/>
                             <TextBox x:Name="FamilyFilterBox"/>
                         </DockPanel>
-                        <TextBlock Style="{StaticResource Hint}" Text="Leave blank to include every structural framing family." Margin="130,2,0,0"/>
+                        <TextBlock Style="{StaticResource Hint}" Text="Optional. Leave blank to include every family." Margin="130,2,0,0"/>
                     </StackPanel>
                 </GroupBox>
 

@@ -39,6 +39,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\StructuralRibbon.cs" Link="StructuralRibbon.cs" />
+    <Compile Include="..\Shared\SteelShapes.cs" Link="SteelShapes.cs" />
   </ItemGroup>
 
   <!-- Local builds reference the installed Revit. CI builds (UseNuGetRevitApi=true) use reference packages instead. -->

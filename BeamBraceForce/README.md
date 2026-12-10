@@ -32,7 +32,7 @@ Type the force letter, then the number. Units are added for you, and the value i
 ## Scope and options
 
 - **Current view**, **Selected members** or **Entire project**. If members are selected when the tool starts, it opens set to Selected members.
-- Include **Beams**, **Braces** or both. A family-name filter is optional (blank = all structural framing).
+- Include **Beams**, **Braces** or both. **Steel members only** (on by default) finds steel framing in any shape family, such as `W-Wide Flange`, `W Shapes (TC)` or HSS, whatever the family is called. A family-name filter is optional.
 - The parameter name defaults to `Beam/Brace Force` and can be changed. It must be a text instance parameter; any other type is flagged in the preview and left untouched.
 - With "Overwrite" off, members that already have a value are skipped. Members borrowed by another user are skipped and flagged.
 - Every member is previewed before anything is written. All changes go into one "Set Beam/Brace Force" transaction, so a single Undo reverses them.
