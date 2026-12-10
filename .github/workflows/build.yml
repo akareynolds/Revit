@@ -9,45 +9,74 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Test Beam/Brace Force parser
+        run: dotnet run --project ForceFormatTests/ForceFormatTests.csproj -c Release
+
   build:
+    needs: test
     runs-on: windows-latest
     strategy:
+      fail-fast: false
       matrix:
-        revit: ["2026"]
+        revit: ["2025", "2026", "2027"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
-      - name: Test Beam/Brace Force parser
-        run: dotnet run --project ForceFormatTests/ForceFormatTests.csproj -c Release
-
-      - name: Build Stud Counter
-        run: dotnet build StudCounter/StudCounter.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
-
-      - name: Build Camber Size
-        run: dotnet build CamberSize/CamberSize.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
-
-      - name: Build Beam/Brace Force
-        run: dotnet build BeamBraceForce/BeamBraceForce.csproj -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true
-
-      - name: Package
+      - name: Build all add-ins for Revit ${{ matrix.revit }}
         shell: pwsh
         run: |
-          foreach ($name in @("StudCounter", "CamberSize", "BeamBraceForce")) {
-            New-Item -ItemType Directory -Force "out/$name" | Out-Null
-            Copy-Item "$name/bin/Release/$name.dll" "out/$name/"
-            Copy-Item "$name/$name.addin" out/
+          $addins = @("StudCounter", "CamberSize", "BeamBraceForce", "BeamSupportCheck")
+          $dir = "out/Revit${{ matrix.revit }}"
+          foreach ($name in $addins) {
+            dotnet build "$name/$name.csproj" -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true -p:CI=true
+            if ($LASTEXITCODE -ne 0) { throw "$name failed to build for Revit ${{ matrix.revit }}" }
+            New-Item -ItemType Directory -Force "$dir/$name" | Out-Null
+            Copy-Item "$name/bin/Release/$name.dll" "$dir/$name/"
+            Copy-Item "$name/$name.addin" "$dir/"
           }
+
+          # One-click installer for this Revit version (Revit must be closed).
+          $bat = @('@echo off', ('set DEST=%APPDATA%\Autodesk\Revit\Addins\' + '${{ matrix.revit }}'))
+          foreach ($name in $addins) {
+            $bat += ('if not exist "%DEST%\' + $name + '" mkdir "%DEST%\' + $name + '"')
+            $bat += ('copy /Y "%~dp0' + $name + '\' + $name + '.dll" "%DEST%\' + $name + '\" >nul')
+            $bat += ('copy /Y "%~dp0' + $name + '.addin" "%DEST%\" >nul')
+          }
+          $bat += 'echo Installed the SmithGroup structural add-ins for Revit ${{ matrix.revit }} to %DEST%'
+          $bat += 'echo Open Revit and choose Always Load if prompted.'
+          $bat += 'pause'
+          Set-Content -Path "$dir/Install.bat" -Value $bat -Encoding ASCII
 
       - uses: actions/upload-artifact@v4
         with:
-          name: StructuralAddins-Revit${{ matrix.revit }}
+          name: Revit${{ matrix.revit }}
           path: out/
 
-      - name: Publish compiled add-in to the 'dist' branch
+  publish:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish compiled add-ins to the 'dist' branch
         shell: pwsh
         run: |
           git config user.name "github-actions"
@@ -56,7 +85,7 @@ jobs:
           git worktree add --orphan -b dist-tmp ../dist
           Copy-Item -Recurse "$src/*" ../dist/
           Set-Location ../dist
-          Set-Content README.md "Compiled Stud Counter, Camber Size and Beam/Brace Force add-ins for Revit ${{ matrix.revit }}. Built from commit ${{ github.sha }}."
+          Set-Content README.md "Compiled Stud Counter, Camber Size, Beam/Brace Force and Beam Support Check add-ins. Open the folder for your Revit version and run Install.bat with Revit closed. Built from commit ${{ github.sha }}."
           git add -A
-          git commit -m "Build ${{ github.sha }} (Revit ${{ matrix.revit }})"
+          git commit -m "Build ${{ github.sha }} (Revit 2025, 2026, 2027)"
           git push -f origin dist-tmp:dist
