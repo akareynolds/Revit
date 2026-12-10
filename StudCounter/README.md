@@ -13,7 +13,7 @@ The tool runs on the entire model, the active view, or the current selection. If
 |---|---|
 | `StudCounter.csproj` | Project file. Builds for any Revit version via `-p:RevitVersion=YYYY` |
 | `StudCounter.addin` | Revit manifest (loads the ribbon button) |
-| `App.cs` | Ribbon button (Add-Ins tab > Structural Tools) and the external command |
+| `App.cs` | Ribbon button (SG Structural tab > Beam Data panel) and the external command |
 | `StudEngine.cs` | Beam collection, length, stud calculation, parameter read/write |
 | `StudSettings.cs` | Options, saved to `%AppData%\SmithGroup\StudCounter\settings.txt` |
 | `StudWindow.xaml(.cs)` | The dialog |
