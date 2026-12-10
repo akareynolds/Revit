@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Opening X Lines</Name>
+    <Assembly>OpeningXLines\OpeningXLines.dll</Assembly>
+    <AddInId>c51be18f-75f2-4db7-a155-034a545367d2</AddInId>
+    <FullClassName>OpeningXLines.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>
