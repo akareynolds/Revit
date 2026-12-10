@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Opening Framing</Name>
+    <Assembly>OpeningFraming\OpeningFraming.dll</Assembly>
+    <AddInId>9D3F6A21-4B8E-4C57-A1E2-6F0B8C3D7E94</AddInId>
+    <FullClassName>OpeningFraming.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>

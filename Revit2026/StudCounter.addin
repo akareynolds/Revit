@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Stud Counter</Name>
+    <Assembly>StudCounter\StudCounter.dll</Assembly>
+    <AddInId>8F3C2B4E-6A1D-4E7B-9C5F-2D8A0B1E7F43</AddInId>
+    <FullClassName>StudCounter.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>

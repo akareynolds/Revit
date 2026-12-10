@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Beam Support Check</Name>
+    <Assembly>BeamSupportCheck\BeamSupportCheck.dll</Assembly>
+    <AddInId>c4e9a1b7-3d52-4f86-b0a8-7e12d95f6a3c</AddInId>
+    <FullClassName>BeamSupportCheck.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>

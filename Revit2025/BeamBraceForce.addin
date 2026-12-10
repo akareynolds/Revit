@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Beam/Brace Force</Name>
+    <Assembly>BeamBraceForce\BeamBraceForce.dll</Assembly>
+    <AddInId>5B2E8D41-7C3A-4F19-B6E0-91D4A2C7F358</AddInId>
+    <FullClassName>BeamBraceForce.App</FullClassName>
+    <VendorId>SMITHGROUP</VendorId>
+    <VendorDescription>SmithGroup Structural</VendorDescription>
+  </AddIn>
+</RevitAddIns>

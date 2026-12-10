@@ -1,0 +1,1 @@
+Compiled Stud Counter, Camber Size, Beam/Brace Force, Beam Support Check, Opening X Lines and Opening Framing add-ins. Open the folder for your Revit version and run Install.bat with Revit closed. Built from commit b0c471d596ea6d6f602d81d23458fa6137ebd159.
