@@ -58,6 +58,8 @@ namespace BeamBraceForce
                              fi.Symbol.Family.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
                 .Where(fi => (s.IncludeBeams && fi.StructuralType == StructuralType.Beam) ||
                              (s.IncludeBraces && fi.StructuralType == StructuralType.Brace))
+                // Any steel shape family (W-Wide Flange, W Shapes (TC), HSS, angles, ...), whatever it is called.
+                .Where(fi => !s.SteelOnly || SmithGroup.Structural.SteelShapes.IsSteel(fi))
                 .ToList();
         }
 
