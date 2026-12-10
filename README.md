@@ -4,12 +4,13 @@
 |---|---|---|
 | Stud Counter | `StudCounter/` | Fills in Number of studs on W beams, by length or by size |
 | Camber Size | `CamberSize/` | Fills in Camber Size on W beams, one fraction value per beam size |
+| Beam Support Check | `BeamSupportCheck/` | Checks supporting beams are deeper than (or the same depth as) the beams framing into them; Clear Beam Colors removes the check colors |
 | Beam/Brace Force | `BeamBraceForce/` | Fills in Beam/Brace Force using the force nomenclature (H, M, TOR, R, A, T, C, C/T) |
 
 Each adds a button to **Add-Ins > Structural Tools** in Revit.
 
-Every push to `main` builds all three add-ins and runs the Beam/Brace Force parser tests for Revit 2026 on GitHub Actions (`.github/workflows/build.yml`). The compiled `.dll` and `.addin` files are published to the `dist` branch. To install them, copy the contents of `dist` into `%AppData%\Autodesk\Revit\Addins\2026`.
+Every push to `main` runs the Beam/Brace Force parser tests, then builds all four add-ins for **Revit 2025, 2026 and 2027** on GitHub Actions (`.github/workflows/build.yml`). The compiled files are published to the `dist` branch in `Revit2025/`, `Revit2026/` and `Revit2027/` folders. Each folder has an `Install.bat` that copies the add-ins into `%AppData%\Autodesk\Revit\Addins\<version>`; close Revit before running it.
 
-To build for another Revit version, add it to the `revit` matrix in the workflow. Revit 2025 and later build for .NET 8; Revit 2024 and earlier build for .NET Framework 4.8.
+Revit 2027 add-ins target .NET 10; Revit 2025 and 2026 target .NET 8. To add a version, add it to the `revit` matrix in the workflow.
 
 These tools populate parameters from rules you set. They do not perform design. All values must be reviewed by the engineer of record.
