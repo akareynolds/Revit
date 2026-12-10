@@ -7,7 +7,7 @@
 | Beam Support Check | `BeamSupportCheck/` | Checks supporting beams are deeper than (or the same depth as) the beams framing into them; Clear Beam Colors removes the check colors |
 | Beam/Brace Force | `BeamBraceForce/` | Fills in Beam/Brace Force using the force nomenclature (H, M, TOR, R, A, T, C, C/T) |
 
-Each adds a button to **Add-Ins > Structural Tools** in Revit.
+Each adds a button to the **SG Structural** ribbon tab in Revit.
 
 Every push to `main` runs the Beam/Brace Force parser tests, then builds all four add-ins for **Revit 2025, 2026 and 2027** on GitHub Actions (`.github/workflows/build.yml`). The compiled files are published to the `dist` branch in `Revit2025/`, `Revit2026/` and `Revit2027/` folders. Each folder has an `Install.bat` that copies the add-ins into `%AppData%\Autodesk\Revit\Addins\<version>`; close Revit before running it.
 

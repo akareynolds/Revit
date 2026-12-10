@@ -6,14 +6,13 @@ using Autodesk.Revit.UI;
 
 namespace BeamBraceForce
 {
-    /// <summary>Adds a "Beam/Brace Force" button to the Add-Ins tab, in the shared Structural Tools panel.</summary>
+    /// <summary>Adds this tool's button to the SG Structural ribbon tab (Beam Data panel).</summary>
     public class App : IExternalApplication
     {
-        private const string PanelName = "Structural Tools";
 
         public Result OnStartup(UIControlledApplication application)
         {
-            RibbonPanel panel = GetOrCreatePanel(application);
+            RibbonPanel panel = SmithGroup.Structural.StructuralRibbon.GetPanel(application, "Beam Data", "Beam/Brace Force");
             var button = new PushButtonData(
                 "BeamBraceForce",
                 "Beam/Brace\nForce",
@@ -22,32 +21,11 @@ namespace BeamBraceForce
             {
                 ToolTip = "Fill in the Beam/Brace Force parameter using the Beam and Brace Force Nomenclature (H, M, TOR, R, A, T, C, C/T)."
             };
+            SmithGroup.Structural.StructuralRibbon.SetIcon(button, "F", System.Windows.Media.Color.FromRgb(0x8E, 0x44, 0xAD));
             panel.AddItem(button);
             return Result.Succeeded;
         }
 
-        private static RibbonPanel GetOrCreatePanel(UIControlledApplication application)
-        {
-            try
-            {
-                RibbonPanel existing = application.GetRibbonPanels(Tab.AddIns)
-                    .FirstOrDefault(p => p.Name == PanelName);
-                if (existing != null) return existing;
-            }
-            catch
-            {
-                // Fall through and create a panel.
-            }
-
-            try
-            {
-                return application.CreateRibbonPanel(PanelName);
-            }
-            catch
-            {
-                return application.CreateRibbonPanel("Beam/Brace Force");
-            }
-        }
 
         public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;
     }

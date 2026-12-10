@@ -4,7 +4,7 @@ Fills in the **Camber Size** parameter for W-shape beams (the `W-Wide Flange` fa
 
 ## Using it
 
-1. Click **Add-Ins > Structural Tools > Camber Size**.
+1. Click **SG Structural** tab > **Camber Size**.
 2. Choose which beams to update: **Current view**, **Selected beams** or **Entire project**. If beams are selected when you start the tool, it opens set to Selected beams.
 3. The table lists every W size in that scope, with how many beams of each. Type a camber for each size you want to set.
 4. Check the preview, then click **Apply**. All changes go into one "Set Camber Size" transaction, so a single Undo reverses them.

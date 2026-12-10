@@ -29,7 +29,7 @@ You need the .NET 8 SDK (Visual Studio 2022 includes it) and Revit installed on 
    ```
    Replace 2026 with your Revit version. Versions 2025 and later build for .NET 8. Versions 2024 and earlier build for .NET Framework 4.8 and also need the .NET Framework 4.8 Developer Pack.
 3. The build copies `StudCounter.addin` and `StudCounter\StudCounter.dll` into `%AppData%\Autodesk\Revit\Addins\<version>`.
-4. Start Revit and choose **Always Load** when prompted. The button is under **Add-Ins > Structural Tools > Number of Studs**.
+4. Start Revit and choose **Always Load** when prompted. The button is under **SG Structural** tab > **Number of Studs**.
 
 For newer Revit releases, check which .NET version Autodesk requires and adjust `TargetFramework` in the `.csproj` if it differs from .NET 8.
 

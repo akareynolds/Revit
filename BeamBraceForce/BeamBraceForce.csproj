@@ -30,6 +30,10 @@
     <Page Remove="Tests\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\StructuralRibbon.cs" Link="StructuralRibbon.cs" />
+  </ItemGroup>
+
   <!-- Local builds reference the installed Revit. CI builds (UseNuGetRevitApi=true) use reference packages instead. -->
   <ItemGroup Condition="'$(UseNuGetRevitApi)' == 'true'">
     <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all" />

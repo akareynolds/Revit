@@ -6,12 +6,12 @@ using Autodesk.Revit.UI;
 
 namespace StudCounter
 {
-    /// <summary>Adds a "Number of Studs" button to the Add-Ins tab.</summary>
+    /// <summary>Adds this tool's button to the SG Structural ribbon tab (Beam Data panel).</summary>
     public class App : IExternalApplication
     {
         public Result OnStartup(UIControlledApplication application)
         {
-            RibbonPanel panel = GetOrCreatePanel(application);
+            RibbonPanel panel = SmithGroup.Structural.StructuralRibbon.GetPanel(application, "Beam Data", "Studs");
             var button = new PushButtonData(
                 "StudCounter",
                 "Number of\nStuds",
@@ -20,35 +20,11 @@ namespace StudCounter
             {
                 ToolTip = "Fill in the Number of studs parameter for W-shape beams, by beam length or by beam size."
             };
+            SmithGroup.Structural.StructuralRibbon.SetIcon(button, "ST", System.Windows.Media.Color.FromRgb(0x1F, 0x5F, 0x8B));
             panel.AddItem(button);
             return Result.Succeeded;
         }
 
-        private const string PanelName = "Structural Tools";
-
-        // Shares the "Structural Tools" panel with other SmithGroup structural add-ins (e.g. Camber Size).
-        private static RibbonPanel GetOrCreatePanel(UIControlledApplication application)
-        {
-            try
-            {
-                RibbonPanel existing = application.GetRibbonPanels(Tab.AddIns)
-                    .FirstOrDefault(p => p.Name == PanelName);
-                if (existing != null) return existing;
-            }
-            catch
-            {
-                // Fall through and create a panel.
-            }
-
-            try
-            {
-                return application.CreateRibbonPanel(PanelName);
-            }
-            catch
-            {
-                return application.CreateRibbonPanel("Studs");
-            }
-        }
 
         public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;
     }
