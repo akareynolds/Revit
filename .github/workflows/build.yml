@@ -18,6 +18,8 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Test Beam/Brace Force parser
         run: dotnet run --project ForceFormatTests/ForceFormatTests.csproj -c Release
+      - name: Test Opening Framing planner
+        run: dotnet run --project OpeningFramingTests/OpeningFramingTests.csproj -c Release
 
   build:
     needs: test
@@ -38,7 +40,7 @@ jobs:
       - name: Build all add-ins for Revit ${{ matrix.revit }}
         shell: pwsh
         run: |
-          $addins = @("StudCounter", "CamberSize", "BeamBraceForce", "BeamSupportCheck", "OpeningXLines")
+          $addins = @("StudCounter", "CamberSize", "BeamBraceForce", "BeamSupportCheck", "OpeningXLines", "OpeningFraming")
           $dir = "out/Revit${{ matrix.revit }}"
           foreach ($name in $addins) {
             dotnet build "$name/$name.csproj" -c Release -p:RevitVersion=${{ matrix.revit }} -p:UseNuGetRevitApi=true -p:CI=true
@@ -85,7 +87,7 @@ jobs:
           git worktree add --orphan -b dist-tmp ../dist
           Copy-Item -Recurse "$src/*" ../dist/
           Set-Location ../dist
-          Set-Content README.md "Compiled Stud Counter, Camber Size, Beam/Brace Force, Beam Support Check and Opening X Lines add-ins. Open the folder for your Revit version and run Install.bat with Revit closed. Built from commit ${{ github.sha }}."
+          Set-Content README.md "Compiled Stud Counter, Camber Size, Beam/Brace Force, Beam Support Check, Opening X Lines and Opening Framing add-ins. Open the folder for your Revit version and run Install.bat with Revit closed. Built from commit ${{ github.sha }}."
           git add -A
           git commit -m "Build ${{ github.sha }} (Revit 2025, 2026, 2027)"
           git push -f origin dist-tmp:dist

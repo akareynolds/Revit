@@ -1,0 +1,93 @@
+<Window x:Class="OpeningFraming.FramingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Opening Framing"
+        Width="1080" Height="640" MinWidth="880" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
+        FontSize="12">
+    <Window.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Hint">
+            <Setter Property="Foreground" Value="#666"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+            <StackPanel>
+                <GroupBox Header="Openings">
+                    <StackPanel>
+                        <TextBlock x:Name="ViewText" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <RadioButton x:Name="ScopeView" GroupName="Scope" Content="All openings in floors in this view" Margin="0,2"/>
+                        <RadioButton x:Name="ScopeSelected" GroupName="Scope" Content="Only openings in selected floors" Margin="0,2"/>
+                        <DockPanel Margin="0,8,0,0">
+                            <TextBlock Text="Ignore openings smaller than:" Width="175" VerticalAlignment="Center"/>
+                            <TextBox x:Name="MinBox" Width="70" HorizontalAlignment="Left"/>
+                        </DockPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Rules">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="Add a beam when the nearest beam is more than:" TextWrapping="Wrap" Width="175" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TriggerBox" Width="70" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="Measured from the opening edge to the centerline of the nearest parallel beam."/>
+                        <DockPanel>
+                            <TextBlock Text="Place new beams this far from the opening edge:" TextWrapping="Wrap" Width="175" VerticalAlignment="Center"/>
+                            <TextBox x:Name="OffsetBox" Width="70" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="To the new beam's centerline. Enter feet and inches, e.g. 2'-0&quot; or 6&quot;."/>
+                        <TextBlock Text="Beam type:" Margin="0,2"/>
+                        <ComboBox x:Name="TypeCombo"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="How beams are placed">
+                    <TextBlock Style="{StaticResource Hint}" Foreground="#444"
+                               Text="Each new beam spans between the nearest beams that cross its line on either side of the opening, existing or new. Shortest spans go in first, so headers between existing beams are placed before trimmers that frame into them. New beams match the top of steel of the beams they frame into. Sides with no supporting beam at an end are listed but not added."/>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Column="1">
+            <TextBlock DockPanel.Dock="Top" Text="Beams to add" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <DataGrid x:Name="PreviewGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      AlternatingRowBackground="#F5F5F5">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="#" Binding="{Binding OrderText}" Width="30"/>
+                    <DataGridTextColumn Header="Opening" Binding="{Binding Opening}" Width="170"/>
+                    <DataGridTextColumn Header="Side" Binding="{Binding Side}" Width="50"/>
+                    <DataGridTextColumn Header="Length" Binding="{Binding Length}" Width="85"/>
+                    <DataGridTextColumn Header="Frames into" Binding="{Binding FramesInto}" Width="190"/>
+                    <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Preview" Width="90" Margin="0,0,8,0" Click="Preview_Click"/>
+                <Button x:Name="AddButton" Content="Add Beams" Width="100" Margin="0,0,8,0" Click="Add_Click" IsDefault="True"/>
+                <Button Content="Close" Width="90" IsCancel="True"/>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+    </Grid>
+</Window>

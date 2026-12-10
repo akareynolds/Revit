@@ -17,6 +17,9 @@ namespace SmithGroup.Structural
         private static readonly Regex WTypeName =
             new Regex(@"^\s*W\s*\d+(\.\d+)?\s*[X×]\s*\d", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        /// <summary>True when a type name reads as a W shape, e.g. W12X26.</summary>
+        public static bool LooksLikeWShapeName(string typeName) => WTypeName.IsMatch(typeName ?? "");
+
         /// <summary>True for wide flange (W) shapes, judged by type name, then by family name.</summary>
         public static bool IsWShape(FamilyInstance fi)
         {
