@@ -37,10 +37,14 @@
 
                 <GroupBox Header="Beams to include">
                     <StackPanel>
-                        <DockPanel Margin="0,2">
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
+                                   Text="Finds steel beams in any shape family (e.g. W-Wide Flange, W Shapes (TC)), whatever the family is called."/>
+                        <CheckBox x:Name="WShapesOnlyCheck" Content="Wide flange (W) shapes only" Margin="0,2"/>
+                        <DockPanel Margin="0,4,0,0">
                             <TextBlock Text="Family name contains:" Width="135" Style="{StaticResource Label}"/>
                             <TextBox x:Name="FamilyFilterBox"/>
                         </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="135,0,0,0" Text="Optional. Leave blank for all steel beam families."/>
                         <CheckBox x:Name="BeamsOnlyCheck" Margin="0,6,0,6"
                                   Content="Beams only (skip braces and other framing)"/>
                         <TextBlock Text="Scope:"/>

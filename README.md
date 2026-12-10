@@ -14,6 +14,6 @@ Every push to `main` runs the Beam/Brace Force parser tests, then builds all fiv
 
 Revit 2027 add-ins target .NET 10; Revit 2025 and 2026 target .NET 8. To add a version, add it to the `revit` matrix in the workflow.
 
-In Revit 2027 the beam family is `W Shapes (TC)`, so Stud Counter and Camber Size default to that family there (`W-Wide Flange` in 2025 and 2026). Each tool saves its settings per Revit version.
+Stud Counter and Camber Size find steel beams in any shape family, such as `W-Wide Flange` (Revit 2025/2026) or `W Shapes (TC)` (Revit 2027), by steel material and W-shape size names (`Shared/SteelShapes.cs`). Each tool saves its settings per Revit version.
 
 These tools populate parameters and annotation from rules you set. They do not perform design. All values must be reviewed by the engineer of record.

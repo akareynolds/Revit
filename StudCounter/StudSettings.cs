@@ -15,7 +15,8 @@ namespace StudCounter
     /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\StudCounter\settings-<RevitVersion>.txt (one file per Revit version).</summary>
     public class StudSettings
     {
-        public string FamilyFilter = DefaultFamilyFilter;
+        public string FamilyFilter = "";                // optional extra filter; blank = every steel beam family
+        public bool WShapesOnly = true;                 // wide flange (W) shapes only
         public bool BeamsOnly = true;
         public BeamScope Scope = BeamScope.EntireModel;
         public StudMethod Method = StudMethod.ByLength;
@@ -41,10 +42,7 @@ namespace StudCounter
             typeof(StudSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
 
-        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
 
-        /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
-        public static string DefaultFamilyFilter => RevitYear >= 2027 ? "W Shapes (TC)" : "W-Wide Flange";
 
         private static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "StudCounter");
@@ -82,7 +80,9 @@ namespace StudCounter
 
                     switch (key)
                     {
-                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
+                        // "FamilyFilter" (older builds) held a single family name; it is ignored so every steel family is found.
+                        case "FamilyNameFilter": s.FamilyFilter = val; break;
+                        case "WShapesOnly": s.WShapesOnly = val == "True"; break;
                         case "BeamsOnly": s.BeamsOnly = val == "True"; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;
                         case "Method": Enum.TryParse(val, out s.Method); break;
@@ -111,7 +111,8 @@ namespace StudCounter
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 var lines = new List<string>
                 {
-                    "FamilyFilter=" + FamilyFilter,
+                    "FamilyNameFilter=" + FamilyFilter,
+                    "WShapesOnly=" + WShapesOnly,
                     "BeamsOnly=" + BeamsOnly,
                     "Scope=" + Scope,
                     "Method=" + Method,

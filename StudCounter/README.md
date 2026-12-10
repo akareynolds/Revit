@@ -1,6 +1,6 @@
 # Stud Counter: Revit add-in
 
-Fills in the **Number of studs** parameter for W-shape beams (the `W-Wide Flange` family by default; `W Shapes (TC)` in Revit 2027) using one of two rules:
+Fills in the **Number of studs** parameter for W-shape beams in any steel shape family (`W-Wide Flange`, `W Shapes (TC)` in Revit 2027, or any other), recognized by steel material and W-shape size names rather than a family name. A "Wide flange (W) shapes only" option is on by default, and an optional family-name filter can narrow it further using one of two rules:
 
 - **By beam length:** N studs for every L ft of beam, e.g. 1 per 1 ft. Choose cut length or centerline length, how to round (up, nearest, down), a minimum count, and whether to round up to an even number.
 - **By beam size:** a table of every W size in scope, with a stud count per beam for each size. Sizes left blank are skipped. Counts are remembered between sessions.

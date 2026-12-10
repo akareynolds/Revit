@@ -145,11 +145,9 @@ namespace CamberSize
                     break;
             }
 
-            string filter = (s.FamilyFilter ?? "").Trim();
             return source.OfType<FamilyInstance>()
                 .Where(fi => fi.Symbol != null)
-                .Where(fi => filter.Length == 0 ||
-                             fi.Symbol.Family.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(fi => SmithGroup.Structural.SteelShapes.Matches(fi, s.WShapesOnly, s.FamilyFilter))
                 .Where(fi => fi.StructuralType == StructuralType.Beam)
                 .ToList();
         }

@@ -12,7 +12,8 @@ namespace CamberSize
     /// <summary>User options. Saved between sessions in %AppData%\SmithGroup\CamberSize\settings-<RevitVersion>.txt (one file per Revit version).</summary>
     public class CamberSettings
     {
-        public string FamilyFilter = DefaultFamilyFilter;
+        public string FamilyFilter = "";                // optional extra filter; blank = every steel beam family
+        public bool WShapesOnly = true;                 // wide flange (W) shapes only
         public BeamScope Scope = BeamScope.EntireModel;
         public bool Overwrite = true;
 
@@ -25,10 +26,7 @@ namespace CamberSize
             typeof(CamberSettings).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
                 .FirstOrDefault(a => a.Key == "RevitVersion")?.Value ?? "";
 
-        private static int RevitYear => int.TryParse(RevitVersion, out int y) ? y : 0;
 
-        /// <summary>Beam family name to match by default. Revit 2027 templates use "W Shapes (TC)".</summary>
-        public static string DefaultFamilyFilter => RevitYear >= 2027 ? "W Shapes (TC)" : "W-Wide Flange";
 
         private static string Folder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SmithGroup", "CamberSize");
@@ -66,7 +64,9 @@ namespace CamberSize
 
                     switch (key)
                     {
-                        case "FamilyFilter": if (!(legacy && RevitYear >= 2027)) s.FamilyFilter = val; break;
+                        // "FamilyFilter" (older builds) held a single family name; it is ignored so every steel family is found.
+                        case "FamilyNameFilter": s.FamilyFilter = val; break;
+                        case "WShapesOnly": s.WShapesOnly = val == "True"; break;
                         case "Scope": Enum.TryParse(val, out s.Scope); break;
                         case "Overwrite": s.Overwrite = val == "True"; break;
                     }
@@ -86,7 +86,8 @@ namespace CamberSize
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 var lines = new List<string>
                 {
-                    "FamilyFilter=" + FamilyFilter,
+                    "FamilyNameFilter=" + FamilyFilter,
+                    "WShapesOnly=" + WShapesOnly,
                     "Scope=" + Scope,
                     "Overwrite=" + Overwrite
                 };

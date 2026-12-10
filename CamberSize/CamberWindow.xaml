@@ -30,10 +30,14 @@
                     <RadioButton x:Name="ScopeView" GroupName="Scope" Content="Current view" Margin="0,2"/>
                     <RadioButton x:Name="ScopeSelection" GroupName="Scope" Content="Selected beams" Margin="0,2"/>
                     <RadioButton x:Name="ScopeModel" GroupName="Scope" Content="Entire project" Margin="0,2"/>
-                    <DockPanel Margin="0,8,0,0">
+                    <CheckBox x:Name="WShapesOnlyCheck" Content="Wide flange (W) shapes only" Margin="0,8,0,2"/>
+                    <TextBlock Foreground="#666" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"
+                               Text="Finds steel beams in any shape family (e.g. W-Wide Flange, W Shapes (TC)), whatever the family is called."/>
+                    <DockPanel Margin="0,4,0,0">
                         <TextBlock Text="Family name contains:" Width="130" VerticalAlignment="Center"/>
                         <TextBox x:Name="FamilyFilterBox"/>
                     </DockPanel>
+                    <TextBlock Foreground="#666" FontSize="11" Margin="130,0,0,0" Text="Optional. Leave blank for all steel beam families."/>
                 </StackPanel>
             </GroupBox>
 

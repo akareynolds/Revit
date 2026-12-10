@@ -28,7 +28,7 @@ namespace StudCounter
     {
         private static readonly ElementId FramingCategoryId = new ElementId(BuiltInCategory.OST_StructuralFraming);
 
-        /// <summary>Structural framing instances that match the family filter and scope.</summary>
+        /// <summary>Steel beams in scope: any steel shape family (W-Wide Flange, W Shapes (TC), ...), optionally W shapes only.</summary>
         public static List<FamilyInstance> CollectBeams(UIDocument uidoc, StudSettings s)
         {
             Document doc = uidoc.Document;
@@ -53,11 +53,9 @@ namespace StudCounter
                     break;
             }
 
-            string filter = (s.FamilyFilter ?? "").Trim();
             return source.OfType<FamilyInstance>()
                 .Where(fi => fi.Symbol != null)
-                .Where(fi => filter.Length == 0 ||
-                             fi.Symbol.Family.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(fi => SmithGroup.Structural.SteelShapes.Matches(fi, s.WShapesOnly, s.FamilyFilter))
                 .Where(fi => !s.BeamsOnly || fi.StructuralType == StructuralType.Beam)
                 .ToList();
         }

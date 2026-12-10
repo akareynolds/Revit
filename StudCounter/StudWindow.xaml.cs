@@ -46,6 +46,7 @@ namespace StudCounter
         {
             _loading = true;
             FamilyFilterBox.Text = _settings.FamilyFilter;
+            WShapesOnlyCheck.IsChecked = _settings.WShapesOnly;
             BeamsOnlyCheck.IsChecked = _settings.BeamsOnly;
             ScopeModel.IsChecked = _settings.Scope == BeamScope.EntireModel;
             ScopeView.IsChecked = _settings.Scope == BeamScope.ActiveView;
@@ -73,6 +74,7 @@ namespace StudCounter
             SizeGrid.CommitEdit(DataGridEditingUnit.Row, true);
 
             _settings.FamilyFilter = FamilyFilterBox.Text.Trim();
+            _settings.WShapesOnly = WShapesOnlyCheck.IsChecked == true;
             _settings.BeamsOnly = BeamsOnlyCheck.IsChecked == true;
             _settings.Scope = ScopeView.IsChecked == true ? BeamScope.ActiveView
                             : ScopeSelection.IsChecked == true ? BeamScope.Selection
@@ -136,6 +138,7 @@ namespace StudCounter
             }
 
             _settings.FamilyFilter = FamilyFilterBox.Text.Trim();
+            _settings.WShapesOnly = WShapesOnlyCheck.IsChecked == true;
             _settings.BeamsOnly = BeamsOnlyCheck.IsChecked == true;
             _settings.Scope = ScopeView.IsChecked == true ? BeamScope.ActiveView
                             : ScopeSelection.IsChecked == true ? BeamScope.Selection
@@ -174,7 +177,7 @@ namespace StudCounter
 
             int toUpdate = _rows.Count(r => r.WillUpdate);
             StatusText.Text = _rows.Count == 0
-                ? "No matching beams found. Check the family name filter and scope."
+                ? "No steel beams found. Check the scope, the W-shapes option and the family name filter."
                 : $"{_rows.Count} beam(s) found, {toUpdate} will be updated.";
             ApplyButton.IsEnabled = toUpdate > 0;
             return true;

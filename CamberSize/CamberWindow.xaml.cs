@@ -40,11 +40,14 @@ namespace CamberSize
             ScopeView.IsChecked = _settings.Scope == BeamScope.ActiveView;
             ScopeSelection.IsChecked = _settings.Scope == BeamScope.Selection;
             FamilyFilterBox.Text = _settings.FamilyFilter;
+            WShapesOnlyCheck.IsChecked = _settings.WShapesOnly;
             OverwriteCheck.IsChecked = _settings.Overwrite;
 
             ScopeModel.Checked += Scope_Changed;
             ScopeView.Checked += Scope_Changed;
             ScopeSelection.Checked += Scope_Changed;
+            WShapesOnlyCheck.Checked += Scope_Changed;
+            WShapesOnlyCheck.Unchecked += Scope_Changed;
 
             RefreshSizeList();
             RunPreview();
@@ -53,6 +56,7 @@ namespace CamberSize
         private void ReadScope()
         {
             _settings.FamilyFilter = FamilyFilterBox.Text.Trim();
+            _settings.WShapesOnly = WShapesOnlyCheck.IsChecked == true;
             _settings.Scope = ScopeView.IsChecked == true ? BeamScope.ActiveView
                             : ScopeSelection.IsChecked == true ? BeamScope.Selection
                             : BeamScope.EntireModel;
@@ -139,7 +143,7 @@ namespace CamberSize
             int toUpdate = _rows.Count(r => r.WillUpdate);
             StatusText.Foreground = Brushes.Black;
             StatusText.Text = _rows.Count == 0
-                ? "No matching beams found. Check the scope and family name."
+                ? "No steel beams found. Check the scope, the W-shapes option and the family name filter."
                 : $"{_rows.Count} beam(s) found, {toUpdate} will be updated.";
             if (_conversions.Count > 0)
                 StatusText.Text += "  Converted to fractions: " + string.Join("; ", _conversions) + ".";
